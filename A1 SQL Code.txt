@@ -1,0 +1,133 @@
+-- SQL Code for Business Analysis w/ Structured Data, Assignment A1 
+
+/* 1) What are the airlines with the most flights by year? */
+
+SELECT 
+    f.mkt_unique_carrier,
+    a.description AS airline_name, -- Adding airline description from the new table
+    COUNT(*) AS number_of_flights,
+    f.year,
+    f.mkt_carrier_airline_id
+FROM 
+    "assignment1"."flights 2023/2024" f
+LEFT JOIN 
+    "assignment1"."airline id" a
+ON 
+    f.mkt_carrier_airline_id = a.code -- Joining on airline code
+GROUP BY 
+    f.mkt_unique_carrier, 
+    a.description, 
+    f.year, 
+    f.mkt_carrier_airline_id
+ORDER BY 
+    number_of_flights DESC;
+
+/* 2a) When is the best time of day to fly to minimize delays */
+
+SELECT  
+    SUBSTRING(crs_dep_time, 1, 2) AS hour_of_day, -- Extract hour from `crs_dep_time`
+    AVG(CAST(dep_delay AS DOUBLE)) AS avg_dep_delay,
+    AVG(CAST(arr_delay AS DOUBLE)) AS avg_arr_delay
+FROM 
+    "assignment1"."flights 2023/2024"
+WHERE 
+    dep_delay IS NOT NULL 
+    AND arr_delay IS NOT NULL 
+    AND dep_delay != '' 
+    AND arr_delay != '' -- Exclude empty strings
+    AND CAST(SUBSTRING(crs_dep_time, 1, 2) AS INT) BETWEEN 0 AND 23 -- Ensure valid hour range
+GROUP BY 
+    SUBSTRING(crs_dep_time, 1, 2)
+ORDER BY 
+    avg_dep_delay ASC, avg_arr_delay ASC;
+
+/* 2b) When is the best day of week to fly to minimize delays */
+
+SELECT 
+    day_of_week,
+    AVG(CAST(dep_delay AS DOUBLE)) AS avg_dep_delay,
+    AVG(CAST(arr_delay AS DOUBLE)) AS avg_arr_delay
+FROM 
+    "assignment1"."flights 2023/2024"
+WHERE 
+    dep_delay IS NOT NULL 
+    AND arr_delay IS NOT NULL 
+    AND dep_delay != '' 
+    AND arr_delay != '' -- Exclude empty strings
+GROUP BY 
+    day_of_week
+ORDER BY 
+    avg_dep_delay ASC, avg_arr_delay ASC;
+
+/* 2c) When is the best time of year to fly to minimize delays */
+
+SELECT 
+    month,
+    AVG(CAST(dep_delay AS DOUBLE)) AS avg_dep_delay,
+    AVG(CAST(arr_delay AS DOUBLE)) AS avg_arr_delay
+FROM 
+    "assignment1"."flights 2023/2024"
+WHERE 
+    dep_delay IS NOT NULL 
+    AND arr_delay IS NOT NULL 
+    AND dep_delay != '' 
+    AND arr_delay != '' -- Exclude empty strings
+GROUP BY 
+    month
+ORDER BY 
+    avg_dep_delay ASC, avg_arr_delay ASC;
+
+/* 3) Do you think older planes suffer more delays? */
+
+SELECT 
+    flight.tail_num,
+    COUNT(*) AS no_of_total_flights,
+    SUM(CASE WHEN CAST(dep_delay AS DECIMAL(10,2)) + CAST(arr_delay AS DECIMAL(10,2)) > 0 THEN 1 ELSE 0 END) AS no_of_delayed_flights
+FROM 
+    "assignment1"."flights 2023/2024" AS flight
+WHERE 
+    dep_delay <> '' 
+    AND arr_delay <> ''
+GROUP BY 
+    flight.tail_num
+ORDER BY 
+    no_of_delayed_flights DESC;
+
+/* 4) How does the number of people flying between different locations change over time? */
+
+SELECT 
+    f.year, 
+    f.dest_airport_id, 
+    air.description, 
+    COUNT(*) AS number_of_flights
+FROM 
+    "assignment1"."flights 2023/2024" AS f
+LEFT JOIN 
+    "airport id" AS air
+ON 
+    air.code = f.dest_airport_id
+GROUP BY  
+    f.year, 
+    f.dest_airport_id, 
+    air.description
+ORDER BY 
+    f.year DESC,
+    number_of_flights DESC;
+
+/* 5) What percentage of flights are delayed by weather per airport? */
+
+SELECT 
+    origin_city_name  AS airport,
+    COUNT(*) AS total_flights,
+    SUM(CASE WHEN CAST(weather_delay AS DOUBLE) > 0 THEN 1 ELSE 0 END) AS weather_delayed_flights,
+    ROUND((SUM(CASE WHEN CAST(weather_delay AS DOUBLE) > 0 THEN 1 ELSE 0 END) * 100.0 / COUNT(*)), 2) AS weather_delay_percentage
+FROM 
+    "assignment1"."flights 2023/2024"
+WHERE 
+    weather_delay IS NOT NULL -- Exclude NULL weather delay values
+    AND weather_delay != '' -- Exclude empty strings
+GROUP BY 
+    origin_city_name 
+ORDER BY 
+    weather_delay_percentage DESC;
+
